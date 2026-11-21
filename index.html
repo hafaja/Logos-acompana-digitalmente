@@ -116,7 +116,7 @@
     .mobile-menu-header button{color:#1E4E8C;}
     .logo-menu{height:44px;width:auto;display:block;}
     .logo-movil-wrap{display:flex;flex-direction:column;align-items:center;margin:14px auto 4px;}
-    .logo-movil{width:min(50vw,190px);height:auto;display:block;background:#fff;padding:10px 16px;border-radius:20px;box-shadow:0 6px 22px -10px rgba(22,35,63,.28);border:1px solid #EEF1F6;}
+    .logo-movil{width:min(50vw,190px);height:auto;aspect-ratio:440/265;box-sizing:border-box;object-fit:contain;display:block;background:#fff;padding:10px 16px;border-radius:20px;box-shadow:0 6px 22px -10px rgba(22,35,63,.28);border:1px solid #EEF1F6;}
     .logo-movil-wrap::after{content:'';width:46px;height:3px;border-radius:3px;margin-top:12px;background:linear-gradient(90deg,#E0A526,#F5CF5B,#E0A526);}
     .mobile-menu-scroll{flex:1;overflow-y:auto;padding:12px 14px;-webkit-overflow-scrolling:touch;}
     .sidebar nav button{flex:0 0 auto;text-align:left;font-size:14.5px;padding:14px 12px;white-space:normal;width:100%;border-bottom:1px solid rgba(255,255,255,.12);border-radius:0;color:#fff;}
@@ -1999,7 +1999,7 @@ async function necAbrir(amb, nec){
 }
 
 let __NEC_ITEMS = [];
-const APP_VERSION_ACOMP = '2026-11-20 · v124 (fuera del horario de atención y en los días cerrados, todo cerrado al público: no se pueden pedir citas, trámites ni ayuda) · antes: v123 (Aula Virtual: «A mi calendario» en cada clase en línea —Google Calendar y archivo .ics para iPhone y Outlook—) · antes: v122 (conexión más fuerte: reintentos automáticos si falla la red, nada se queda colgado, aviso sin internet) · antes: 2026-11-19 · v121 (contraseña olvidada: de momento solo por correo) · antes: 2026-11-19 · v120 (entrada más fácil: «Es mi primera vez» / «Ya uso Logos»; contraseña olvidada por correo, WhatsApp o SMS; tras entrar con provisional, elegir la propia; «te atendemos por orden de llegada») · antes: 2026-11-18 · v119 («¿No sabes qué trámite necesitas?» bien visible arriba; un solo trámite a la vez; una cita a la vez; máximo 3 citas al día; la cita es una propuesta que Logos puede cambiar) · antes: 2026-11-18 · v118 (trámites Bretxa: «Construir un futur») · antes: 2026-11-18 · v117 (fuera los 4 trámites que solo se hacían con Logos y abrían su WhatsApp: orientación laboral, cursos, salud mental e informe de esfuerzo de integración; móvil: los campos ya no hacen zoom al tocarlos —letra de 16 px— y nada se sale de la pantalla al escribir datos largos) · antes: 2026-11-17 · v116 (trámites: fuera «Necesito ayuda de Logos», la gente lo hace ella misma con «Lo hago yo»; «¿No sabes por dónde empezar?» sube justo debajo del carrusel) · antes: 2026-11-12 · v115 (catálogo revisado: Seguridad Social, SEPE y Generalitat uno a uno; botón «Pedir cita»; fuera los trámites del Ayuntamiento)';
+const APP_VERSION_ACOMP = '2026-11-21 · v126 (contraseña olvidada: la app ya no borra el enlace del correo antes de leerlo; abre «Elige tu contraseña nueva»; si caducó, se explica y se pide otro) · antes: v125 (la página ya no se mueve sola en el móvil: barra de flechas en el mismo instante que la pantalla y sin flechas en Inicio, hueco del logo reservado, y si la persona ya ha tocado la pantalla no se la sube de golpe) · antes: v124 (fuera del horario de atención y en los días cerrados, todo cerrado al público: no se pueden pedir citas, trámites ni ayuda) · antes: v123 (Aula Virtual: «A mi calendario» en cada clase en línea —Google Calendar y archivo .ics para iPhone y Outlook—) · antes: v122 (conexión más fuerte: reintentos automáticos si falla la red, nada se queda colgado, aviso sin internet) · antes: 2026-11-19 · v121 (contraseña olvidada: de momento solo por correo) · antes: 2026-11-19 · v120 (entrada más fácil: «Es mi primera vez» / «Ya uso Logos»; contraseña olvidada por correo, WhatsApp o SMS; tras entrar con provisional, elegir la propia; «te atendemos por orden de llegada») · antes: 2026-11-18 · v119 («¿No sabes qué trámite necesitas?» bien visible arriba; un solo trámite a la vez; una cita a la vez; máximo 3 citas al día; la cita es una propuesta que Logos puede cambiar) · antes: 2026-11-18 · v118 (trámites Bretxa: «Construir un futur») · antes: 2026-11-18 · v117 (fuera los 4 trámites que solo se hacían con Logos y abrían su WhatsApp: orientación laboral, cursos, salud mental e informe de esfuerzo de integración; móvil: los campos ya no hacen zoom al tocarlos —letra de 16 px— y nada se sale de la pantalla al escribir datos largos) · antes: 2026-11-17 · v116 (trámites: fuera «Necesito ayuda de Logos», la gente lo hace ella misma con «Lo hago yo»; «¿No sabes por dónde empezar?» sube justo debajo del carrusel) · antes: 2026-11-12 · v115 (catálogo revisado: Seguridad Social, SEPE y Generalitat uno a uno; botón «Pedir cita»; fuera los trámites del Ayuntamiento)';
 // Ajustes del catálogo hechos por la administración (tabla catalogo_ajustes): trámites ocultos y trámites añadidos
 let CATALOGO_AJUSTES = [];
 let CATALOGO_AJUSTES_OK = false;
@@ -2525,7 +2525,12 @@ async function tokenParaFunciones(){
 }
 // Navegación adelante/atrás (botones ‹ › del móvil y botón atrás del teléfono)
 window.__navIdx = 0; window.__navMax = 0;
-try { history.replaceState({ s:'home', i:0 }, '', location.pathname + location.search); } catch(e){}
+// v126 · Antes de tocar la dirección: ¿venimos del enlace «contraseña nueva» del correo? Ese enlace lleva la sesión en el «#…»
+// y antes se borraba aquí mismo, antes de que Supabase la leyera (por eso se acababa en la pantalla de entrar).
+window.__recuperacion = (function(){ try { return /type=recovery/.test(location.hash || '') || /[?&]recuperar=1/.test(location.search || ''); } catch(e){ return false; } })();
+window.__recuperacionError = (function(){ try { const t = (location.hash || '') + '&' + (location.search || ''); const m = t.match(/error_code=([a-z_]+)/) || t.match(/[#&?]error=([a-z_]+)/); return m ? m[1] : null; } catch(e){ return null; } })();
+window.__hashAuth = /access_token=|refresh_token=|[#&]code=|error_code=|type=recovery/.test(location.hash || '');
+try { history.replaceState({ s:'home', i:0 }, '', location.pathname + location.search + (window.__hashAuth ? location.hash : '')); } catch(e){}
 // Pantallas que cuelgan de un apartado del menú
 const NAV_PADRE = { detail:'home', necesidades:'home', cita:'profile', atencion:'panel', buscarpersona:'panel', persona:'panel', cursodetalle:'aulaciudadano', certificado:'voluntariado', examen:'voluntariado', crearproyecto:'emprendimiento' };
 function navPantallaActiva(){ const a = document.querySelector('.screen.active'); return a ? a.id.replace('screen-', '') : null; }
@@ -2562,7 +2567,8 @@ function navPintar(){
   const a = document.querySelector('.screen.active');
   if(!fila || !b || !f || !a) return;
   const { pant, lista, i } = navPosicion();
-  if(i < 0){ fila.style.display = 'none'; return; }
+  // v125 · en Inicio no hay flechas: aparecían 1–2 s después de abrir la app (al comprobar la sesión) y empujaban toda la página
+  if(i < 0 || pant === 'home'){ fila.style.display = 'none'; return; }
   // la fila se pone arriba del todo de la pantalla activa
   if(fila.parentNode !== a || a.firstElementChild !== fila) a.insertBefore(fila, a.firstChild);
   fila.style.display = '';
@@ -2630,6 +2636,8 @@ function showScreen(name){
   if(previaPantalla && previaPantalla.id === 'screen-necesidades' && name !== 'necesidades') necGuardarPosicion();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
+  // v125 · la barra «← anterior · siguiente →» se pone YA, en el mismo instante que la pantalla (antes llegaba un momento después y empujaba todo 61 px hacia abajo)
+  try { navPintar(); } catch(e){}
   // Al volver a las necesidades desde una ficha (botón «Volver» o atrás del móvil) se vuelve al mismo sitio
   const volviendoNec = name === 'necesidades' && previaPantalla && previaPantalla.id === 'screen-detail' && window.__necPos;
   // Al entrar en otra pantalla (Mi espacio, Mis necesidades, Aula Virtual…) se empieza siempre por arriba
@@ -2670,9 +2678,12 @@ function volverANecesidades(){
   // se deja a la vista el área de la que se viene
   setTimeout(() => { const t = amb && document.querySelector(`#ambitos-grid [data-amb="${amb}"]`); if(t) t.scrollIntoView({ block:'center' }); }, 320);
 }
+// v125 · Si la persona ya ha tocado o movido la pantalla, no se la vuelve a subir de golpe
+window.__toqueUsuario = 0;
+['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, () => { window.__toqueUsuario = Date.now(); }, { passive: true, capture: true }));
 function irArriba(){
   const tk = window.__saltoArriba = Date.now();
-  const sube = () => { if(window.__saltoArriba !== tk) return; try { window.scrollTo(0, 0); } catch(e){} [document.scrollingElement, document.querySelector('.main'), document.querySelector('.main-content')].forEach(el => { if(el) el.scrollTop = 0; }); };
+  const sube = () => { if(window.__saltoArriba !== tk) return; if(window.__toqueUsuario > tk + 30) return; try { window.scrollTo(0, 0); } catch(e){} [document.scrollingElement, document.querySelector('.main'), document.querySelector('.main-content')].forEach(el => { if(el) el.scrollTop = 0; }); };
   sube(); requestAnimationFrame(sube); setTimeout(sube, 120); setTimeout(sube, 400);
 }
 function abrirMenuMas(abrir){
@@ -2937,6 +2948,7 @@ async function renderEntradaPanel(){
   const el = document.getElementById('entrada-panel');
   const catalogo = document.getElementById('catalogo-panel');
   if(!el) return;
+  if(window.__recuperacion && CURRENT_USER){ renderClaveNuevaStep(); return; }   // v126 · venimos del enlace del correo
 
   if(!CURRENT_USER){
     catalogo.style.display = 'none';
@@ -3336,14 +3348,36 @@ function revelarCatalogo(bajar){
   Promise.resolve(renderResumenStep(true)).catch(() => {}).then(() => { ir(false); setTimeout(() => ir(false), 250); });
 }
 
+// v126 · Si el enlace del correo ha caducado o ya se usó, se explica y se puede pedir otro al momento
+function recuperacionFallo(){
+  const esCA = LANG === 'ca', cod = window.__recuperacionError || '';
+  window.__recuperacion = false;
+  try { history.replaceState(history.state, '', location.pathname); } catch(e){}
+  const txt = /expired|otp/.test(cod) || !cod
+    ? (esCA ? '⏰ L\'enllaç del correu ha caducat o ja s\'ha fet servir (només serveix una vegada i durant poca estona). Escriu el teu correu i et n\'enviem un altre.' : '⏰ El enlace del correo ha caducado o ya se usó (solo sirve una vez y durante poco tiempo). Escribe tu correo y te enviamos otro.')
+    : (esCA ? 'No s\'ha pogut obrir l\'enllaç del correu. Escriu el teu correu i et n\'enviem un altre.' : 'No se ha podido abrir el enlace del correo. Escribe tu correo y te enviamos otro.');
+  window.__recFalloMsg = txt; AUTH_MODE = 'olvido';
+  try { showScreen('home'); } catch(e){}
+  try { renderAuthStep(txt); } catch(e){ try { renderAuthStep(txt); } catch(x){} }
+}
 async function initAuth(){
+  if(window.__recuperacionError){ AUTH_MODE = 'olvido'; setTimeout(recuperacionFallo, 300); }
+  else if(window.__recuperacion){
+    // por si el aviso de Supabase llegó antes de empezar a escuchar: se mira la sesión directamente
+    setTimeout(async () => {
+      if(!window.__recuperacion) return;
+      try { const { data } = await sb.auth.getSession(); if(data && data.session){ CURRENT_USER = data.session.user; window.__authListo = true; renderClaveNuevaStep(); return; } } catch(e){}
+      setTimeout(async () => { if(!window.__recuperacion) return; try { const { data } = await sb.auth.getSession(); if(data && data.session){ CURRENT_USER = data.session.user; renderClaveNuevaStep(); return; } } catch(e){} recuperacionFallo(); }, 2500);
+    }, 700);
+  }
   // Al volver a la pestaña (por ejemplo, tras abrir WhatsApp o un enlace oficial) Supabase vuelve a avisar de la sesión.
   // Si es la misma persona, no se vuelve a pintar la pantalla: así no se pierde lo que estaba escribiendo.
   let __usuarioYaVisto = null;
   sb.auth.onAuthStateChange(async (_event, session) => {
-    if(_event === 'PASSWORD_RECOVERY'){
+    if(_event === 'PASSWORD_RECOVERY' || (window.__recuperacion && session && _event !== 'USER_UPDATED' && _event !== 'TOKEN_REFRESHED')){
       CURRENT_USER = session ? session.user : null;
-      setTimeout(() => { showScreen('config'); renderConfigScreen(); const c = document.getElementById('sec-clave'); if(c) c.scrollIntoView({behavior:'smooth', block:'center'}); }, 400);
+      window.__recuperacion = true; window.__authListo = true;
+      setTimeout(() => { if(window.__recuperacion) renderClaveNuevaStep(); }, 150);
       return;
     }
     const idNuevo = session && session.user ? session.user.id : null;
@@ -4370,7 +4404,7 @@ function authOjo(id){ return ''; }   // el ojo para ver la contraseña ya lo pon
 function renderAuthStep(errorMsg, okMsg){
   const t = T1[LANG], esCA = LANG === 'ca', m = AUTH_MODE;
   const emailAntes = (document.getElementById('auth-email') || {}).value || window.__authEmail || '';
-  if(m === 'olvido'){ renderOlvidoClave(errorMsg, okMsg); return; }
+  if(m === 'olvido'){ renderOlvidoClave(errorMsg || (okMsg ? null : window.__recFalloMsg) || null, okMsg); return; }
   document.getElementById('entrada-panel').innerHTML = `
     <h2 class="screen-title">${esCA ? 'Benvingut/da a Logos Acompanya' : 'Bienvenido/a a Logos Acompanya'}</h2>
     <div class="au-elige" role="tablist">
@@ -4430,8 +4464,18 @@ async function pedirAyudaClave(canal){
 }
 // Tras entrar con una contraseña provisional: elegir la propia antes de seguir
 function renderClaveNuevaStep(errorMsg){
-  const esCA = LANG === 'ca';
-  document.getElementById('entrada-panel').innerHTML = `
+  const esCA = LANG === 'ca', rec = !!window.__recuperacion;
+  const ep = document.getElementById('entrada-panel'); if(!ep) return;
+  if(rec){ try { if(!document.getElementById('screen-home').classList.contains('active')) showScreen('home'); } catch(e){} }
+  ep.innerHTML = rec ? `
+    <h2 class="screen-title">🔑 ${esCA ? 'Tria la teva contrasenya nova' : 'Elige tu contraseña nueva'}</h2>
+    <p class="subtle">${esCA ? 'Has entrat amb l\'enllaç del correu. Escriu la contrasenya nova dues vegades (mínim 8 lletres o números) i apunta-la en un lloc segur.' : 'Has entrado con el enlace del correo. Escribe la contraseña nueva dos veces (mínimo 8 letras o números) y apúntala en un sitio seguro.'}</p>
+    ${errorMsg ? `<div class="auth-error">${errorMsg}</div>` : ''}
+    <div class="au-caja">
+      <div class="field"><label>${esCA ? 'Contrasenya nova' : 'Contraseña nueva'}</label><div class="au-pw"><input type="password" id="cn-1" autocomplete="new-password">${authOjo('cn-1')}</div></div>
+      <div class="field"><label>${esCA ? 'Repeteix-la' : 'Repítela'}</label><div class="au-pw"><input type="password" id="cn-2" autocomplete="new-password">${authOjo('cn-2')}</div></div>
+      <button class="primary-btn" id="cn-btn" onclick="guardarClaveNueva()">✅ ${esCA ? 'Desar la contrasenya nova' : 'Guardar la contraseña nueva'}</button>
+    </div>` : `
     <h2 class="screen-title">🔑 ${esCA ? 'Tria la teva contrasenya' : 'Elige tu contraseña'}</h2>
     <p class="subtle">${esCA ? 'Has entrat amb una contrasenya provisional. Ara tria\'n una de teva (mínim 8 lletres o números) i apunta-la.' : 'Has entrado con una contraseña provisional. Ahora elige una tuya (mínimo 8 letras o números) y apúntala.'}</p>
     ${errorMsg ? `<div class="auth-error">${errorMsg}</div>` : ''}
@@ -4450,7 +4494,10 @@ async function guardarClaveNueva(){
   if(error){ renderClaveNuevaStep(escAttr(error.message)); return; }
   try { await sb.from('perfiles').update({ clave_provisional: false }).eq('id', CURRENT_USER.id); } catch(e){}
   if(window.__perfilActual) window.__perfilActual.clave_provisional = false;
-  renderEntradaPanel();
+  const eraRec = !!window.__recuperacion; window.__recuperacion = false;
+  try { history.replaceState(history.state, '', location.pathname); } catch(e){}
+  await renderEntradaPanel();
+  if(eraRec){ const ep = document.getElementById('entrada-panel'); if(ep) ep.insertAdjacentHTML('afterbegin', `<div class="info-box" style="margin:0 0 12px;background:#E3F5E8;border-color:#1F8A4C;">✅ ${esCA ? 'Contrasenya canviada. Ja ets dins. La propera vegada entra amb el teu correu i aquesta contrasenya nova.' : 'Contraseña cambiada. Ya estás dentro. La próxima vez entra con tu correo y esta contraseña nueva.'}</div>`); }
 }
 
 function toggleAuthMode(){
@@ -5901,7 +5948,8 @@ async function recuperarClave(){
   const email = (document.getElementById('auth-email').value || '').trim();
   window.__authEmail = email;
   if(!email){ renderAuthStep(esCA ? 'Escriu el correu del teu compte.' : 'Escribe el correo de tu cuenta.'); return; }
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  window.__recFalloMsg = null;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?recuperar=1' });
   renderAuthStep(error ? error.message : null, error ? null : (esCA ? '✅ T\'hem enviat un correu amb l\'enllaç per triar una contrasenya nova. Si no el veus, mira el correu brossa.' : '✅ Te hemos enviado un correo con el enlace para elegir una contraseña nueva. Si no lo ves, mira en correo no deseado (spam).'));
 }
 
@@ -7394,26 +7442,42 @@ async function renderDashboard(){
   const t = T1[LANG];
   document.getElementById('profile-content').innerHTML = `<div class="placeholder">${LANG==='ca' ? 'Carregant…' : 'Cargando…'}</div>`;
 
-  const { data: perfil } = await sb.from('perfiles').select('*').eq('id', CURRENT_USER.id).maybeSingle();
-  const { data: tramitesTodos } = await sb.from('tramites').select('*').eq('usuario_id', CURRENT_USER.id).order('creado_en', { ascending:false });
+  // v125 · todo lo que no depende de nada se pide A LA VEZ (antes eran 9 esperas seguidas: ~3 s con cobertura de móvil)
+  const uid = CURRENT_USER.id, nada = () => ({ data: null, error: null });
+  const [rPerfil, rTram, rDocs, rCitas, rCons, rMisProy, rEmp, rMsj, avisoEsperaPrevio] = await Promise.all([
+    sb.from('perfiles').select('*').eq('id', uid).maybeSingle().then(r => r, nada),
+    sb.from('tramites').select('*').eq('usuario_id', uid).order('creado_en', { ascending:false }).then(r => r, nada),
+    sb.from('documentos').select('*').eq('usuario_id', uid).order('subido_en', { ascending:false }).then(r => r, nada),
+    sb.from('citas').select('*').eq('usuario_id', uid).eq('estado', 'confirmada').order('fecha', { ascending:true }).then(r => r, nada),
+    sb.from('consultas_orientacion').select('*').eq('usuario_id', uid).order('creado_en', { ascending:false }).then(r => r, nada),
+    sb.from('proyecto_participantes').select('proyecto_id').eq('usuario_id', uid).eq('rol', 'beneficiario').then(r => r, nada),
+    sb.from('emprendimiento').select('*').eq('usuario_id', uid).maybeSingle().then(r => r, e => ({ data: null, error: e })),
+    sb.from('jovenes_mensajes').select('id').eq('familiar_usuario_id', uid).eq('en_app', true).is('leido_en', null).lte('visible_desde', new Date().toISOString()).then(r => r, () => ({ data: [], error: true })),
+    cargarAvisoEspera().catch(() => null)
+  ]);
+  const perfil = rPerfil.data;
+  const tramitesTodos = rTram.data;
   const tramites = sinBorrados(tramitesTodos);
-  const { data: documentos } = await sb.from('documentos').select('*').eq('usuario_id', CURRENT_USER.id).order('subido_en', { ascending:false });
-  const { data: citas } = await sb.from('citas').select('*').eq('usuario_id', CURRENT_USER.id).eq('estado', 'confirmada').order('fecha', { ascending:true });
-  const { data: consultasRaw } = await sb.from('consultas_orientacion').select('*').eq('usuario_id', CURRENT_USER.id).order('creado_en', { ascending:false });
+  const documentos = rDocs.data;
+  const citas = rCitas.data;
+  const consultasRaw = rCons.data;
   // Las consultas ya respondidas desaparecen de Mi espacio pasados CONSULTA_DIAS_VISIBLE días desde la respuesta (Logos las conserva en su historial)
   const consultas = (consultasRaw || []).filter(c => {
     if(c.estado !== 'respondida') return true;
     const f = c.respondido_en || c.creado_en; if(!f) return true;
     return (Date.now() - new Date(f).getTime()) / 86400000 <= CONSULTA_DIAS_VISIBLE;
   });
-  const { data: misProyectos } = await sb.from('proyecto_participantes').select('proyecto_id').eq('usuario_id', CURRENT_USER.id).eq('rol', 'beneficiario');
-  const { data: emprendimiento, error: errorEmprendimiento } = await sb.from('emprendimiento').select('*').eq('usuario_id', CURRENT_USER.id).maybeSingle();
+  const misProyectos = rMisProy.data;
+  const emprendimiento = rEmp.data, errorEmprendimiento = rEmp.error;
   if(errorEmprendimiento) console.error('Error cargando emprendimiento en Mi espacio:', errorEmprendimiento.message);
   let avisosProyecto = [], misProyectosNom = [];
   if(misProyectos && misProyectos.length){
-    try { const { data: pn } = await sb.from('proyectos').select('id, nombre, estado').in('id', [...new Set(misProyectos.map(mp => mp.proyecto_id))]); misProyectosNom = (pn || []).filter(x => x.estado !== 'finalizado'); } catch(e){}
-    const { data } = await sb.from('proyecto_avisos').select('*, proyectos(nombre)').in('proyecto_id', misProyectos.map(mp => mp.proyecto_id)).order('creado_en', { ascending:false }).limit(10);
-    avisosProyecto = data || [];
+    const [rPn, rAv] = await Promise.all([
+      sb.from('proyectos').select('id, nombre, estado').in('id', [...new Set(misProyectos.map(mp => mp.proyecto_id))]).then(r => r, nada),
+      sb.from('proyecto_avisos').select('*, proyectos(nombre)').in('proyecto_id', misProyectos.map(mp => mp.proyecto_id)).order('creado_en', { ascending:false }).limit(10).then(r => r, nada)
+    ]);
+    misProyectosNom = (rPn.data || []).filter(x => x.estado !== 'finalizado');
+    avisosProyecto = rAv.data || [];
   }
   // Mensajes personales que el equipo ha añadido a cada aviso para esta persona (nadie más los ve)
   const avisosPersonales = {};
@@ -7423,7 +7487,7 @@ async function renderDashboard(){
   }
 
   let mensajesNuevos = 0;
-  { const rm = await sb.from('jovenes_mensajes').select('id').eq('familiar_usuario_id', CURRENT_USER.id).eq('en_app', true).is('leido_en', null).lte('visible_desde', new Date().toISOString()); mensajesNuevos = rm.error ? 0 : (rm.data || []).length; }
+  { const rm = rMsj; mensajesNuevos = rm.error ? 0 : (rm.data || []).length; }
 
   const nombre = (perfil && perfil.nombre_completo) ? perfil.nombre_completo : CURRENT_USER.email;
   const inicial = nombre.trim().charAt(0).toUpperCase();
@@ -7505,7 +7569,7 @@ async function renderDashboard(){
 
   const fmtFecha = f => fmtFechaCorta(f, LANG==='ca', true);
   const hoyIsoCiudadano = hoyLocalIso();
-  const avisoEsperaPanel = await cargarAvisoEspera();
+  const avisoEsperaPanel = avisoEsperaPrevio;
   const proximaCita = (citas || []).filter(c => c.fecha >= hoyIsoCiudadano).sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora))[0];
   const consultasPendientesCount = (consultas || []).filter(c => c.estado !== 'respondida').length;
   const esCitaHoy = proximaCita && proximaCita.fecha === hoyIsoCiudadano;
