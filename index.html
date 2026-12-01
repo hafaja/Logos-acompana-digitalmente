@@ -2007,7 +2007,7 @@ async function necAbrir(amb, nec){
 }
 
 let __NEC_ITEMS = [];
-const APP_VERSION_ACOMP = '2026-11-26 · v131 (al entrar, si faltan datos, sale primero «Te faltan X datos»; la tarjeta de datos va arriba del resumen) · antes: 2026-11-26 · v130 (al abrir la app la entrada con el correo sale siempre arriba; botón «Entrar» encima de las novedades) · antes: 2026-11-23 · v129 (clase en directo: aviso en Inicio y Mi espacio con «Entrar a la clase» y «A mi calendario») · antes: v128 (cifras de uso: qué días se usa, qué apartados y qué se hace; el equipo no cuenta) · antes: v127 (fuera de horario: registrarse y rellenar la ficha sí, pero sin entrar en «en espera» ni avisar a Logos) · antes: v126 (contraseña olvidada: la app ya no borra el enlace del correo antes de leerlo; abre «Elige tu contraseña nueva»; si caducó, se explica y se pide otro) · antes: v125 (la página ya no se mueve sola en el móvil: barra de flechas en el mismo instante que la pantalla y sin flechas en Inicio, hueco del logo reservado, y si la persona ya ha tocado la pantalla no se la sube de golpe) · antes: v124 (fuera del horario de atención y en los días cerrados, todo cerrado al público: no se pueden pedir citas, trámites ni ayuda) · antes: v123 (Aula Virtual: «A mi calendario» en cada clase en línea —Google Calendar y archivo .ics para iPhone y Outlook—) · antes: v122 (conexión más fuerte: reintentos automáticos si falla la red, nada se queda colgado, aviso sin internet) · antes: 2026-11-19 · v121 (contraseña olvidada: de momento solo por correo) · antes: 2026-11-19 · v120 (entrada más fácil: «Es mi primera vez» / «Ya uso Logos»; contraseña olvidada por correo, WhatsApp o SMS; tras entrar con provisional, elegir la propia; «te atendemos por orden de llegada») · antes: 2026-11-18 · v119 («¿No sabes qué trámite necesitas?» bien visible arriba; un solo trámite a la vez; una cita a la vez; máximo 3 citas al día; la cita es una propuesta que Logos puede cambiar) · antes: 2026-11-18 · v118 (trámites Bretxa: «Construir un futur») · antes: 2026-11-18 · v117 (fuera los 4 trámites que solo se hacían con Logos y abrían su WhatsApp: orientación laboral, cursos, salud mental e informe de esfuerzo de integración; móvil: los campos ya no hacen zoom al tocarlos —letra de 16 px— y nada se sale de la pantalla al escribir datos largos) · antes: 2026-11-17 · v116 (trámites: fuera «Necesito ayuda de Logos», la gente lo hace ella misma con «Lo hago yo»; «¿No sabes por dónde empezar?» sube justo debajo del carrusel) · antes: 2026-11-12 · v115 (catálogo revisado: Seguridad Social, SEPE y Generalitat uno a uno; botón «Pedir cita»; fuera los trámites del Ayuntamiento)';
+const APP_VERSION_ACOMP = '2026-12-01 · v132 (tras el consentimiento: elegir trámite o Joves en Acció; consentimiento de Joves para familias, mensajes con el equipo de Joves y firma por QR ?joves=) · antes: 2026-11-26 · v131 (al entrar, si faltan datos, sale primero «Te faltan X datos»; la tarjeta de datos va arriba del resumen) · antes: 2026-11-26 · v130 (al abrir la app la entrada c';
 // Ajustes del catálogo hechos por la administración (tabla catalogo_ajustes): trámites ocultos y trámites añadidos
 let CATALOGO_AJUSTES = [];
 let CATALOGO_AJUSTES_OK = false;
@@ -3014,11 +3014,20 @@ async function renderEntradaPanel(){
     renderConsentStep();
     return;
   }
+  // v132 · Familias de Joves en Acció: van directas a su espacio (no se les pide la dirección para entrar)
+  if(perfil.ruta_entrada === 'joves'){
+    jovesMostrarMenu(true);
+    ACCESO_COMPLETO = datosContactoCompletos(perfil);
+    catalogo.style.display = 'none'; toggleSidebarVisible(true);
+    if(ACCESO_COMPLETO) renderResumenStep(); else renderEleccionRuta();
+    showScreen('familias'); renderFamilias();
+    return;
+  }
   if(!datosContactoCompletos(perfil)){
     ACCESO_COMPLETO = false;
     catalogo.style.display = 'none';
     toggleSidebarVisible(true);
-    renderDatosStep();
+    if(!perfil.ruta_entrada) renderEleccionRuta(); else renderDatosStep();   // v132 · aún no ha elegido: trámite o Joves
     return;
   }
   ACCESO_COMPLETO = true;
@@ -6562,6 +6571,138 @@ async function renderJovenesEnAccion(){
     activas.map(a => `<div class="panel-card" style="margin-bottom:10px;">${tarjetaActividadHtml(a, esCA)}</div>`).join('');
 }
 
+// ======================= v132 · Joves en Acció: entrada propia, consentimiento de familias y mensajes con el equipo (SQL-139) =======================
+// Texto del consentimiento de Joves en Acció (lo firma la madre, el padre o la persona responsable del menor). Revisión: David / Logos.
+// Declaraciones de patria potestad (las mismas que la autorización de Raíces)
+const JOVES_DECL = [
+  ['Cuento con el consentimiento expreso del otro progenitor/representante legal.', 'Compto amb el consentiment exprés de l\'altre progenitor/representant legal.'],
+  ['Ostento la patria potestad en exclusiva por resolución judicial firme.', 'Tinc la pàtria potestat en exclusiva per resolució judicial ferma.'],
+  ['Existe resolución judicial que suspende o limita la patria potestad del otro progenitor.', 'Hi ha una resolució judicial que suspèn o limita la pàtria potestat de l\'altre progenitor.'],
+  ['Actúo con autorización judicial expresa para decidir sobre la participación de los menores.', 'Actuo amb autorització judicial expressa per decidir sobre la participació dels menors.'],
+  ['Actúo según el art. 156 del Código Civil (violencia de género o contra los hijos/as) y he comunicado la participación al otro progenitor.', 'Actuo segons l\'art. 156 del Codi Civil (violència de gènere o contra els fills/es) i he comunicat la participació a l\'altre progenitor.']];
+function jovesDeclSelectHtml(id, esCA, estilo){
+  return `<div style="margin:10px 0;"><div style="font-size:13px;font-weight:700;margin-bottom:4px;">${esCA ? 'Només si signa una sola persona representant legal: declaro responsablement que…' : 'Solo si firma una sola persona representante legal: declaro responsablemente que…'}</div>
+    <select id="${id}" style="${estilo || 'width:100%;'}"><option value="">${esCA ? '— No s\'aplica (signem les dues persones o tinc la conformitat de l\'altre progenitor) —' : '— No aplica (firmamos las dos personas o tengo la conformidad del otro progenitor) —'}</option>${JOVES_DECL.map(d => `<option value="${escAttr(d[0])}">${escAttr(esCA ? d[1] : d[0])}</option>`).join('')}</select></div>`;
+}
+// Texto del consentimiento de Joves en Acció (lo firma la madre, el padre o la persona responsable del menor).
+// Completado con la estructura de la autorización de datos de Raíces (responsable, finalidad, legitimación, destinatarios, datos, derechos). Revisión: David / Logos.
+function jovesConsentTextoHtml(esCA, menores){
+  const L = (es, ca) => esCA ? ca : es, h = t => `<h4 style="margin:12px 0 4px;font-size:14px;">${t}</h4>`, pp = t => `<p style="margin:0 0 6px;font-size:13.5px;line-height:1.55;">${t}</p>`;
+  const men = (menores || []).filter(Boolean);
+  return `<h3 style="margin:0 0 4px;font-size:16px;text-align:center;">${L('AUTORIZACIÓN PARA PARTICIPAR EN JOVES EN ACCIÓ Y PARA LA RECOGIDA Y TRATAMIENTO DE DATOS DE CARÁCTER PERSONAL', 'AUTORITZACIÓ PER PARTICIPAR A JOVES EN ACCIÓ I PER A LA RECOLLIDA I EL TRACTAMENT DE DADES DE CARÀCTER PERSONAL')}</h3>
+    ${pp(L('Joves en Acció ofrece a niñas, niños y jóvenes y a sus familias actividades de ocio educativo (Petit Lleure), talleres, acompañamiento, salidas y apoyo a la familia, para favorecer su bienestar, su convivencia y su participación en la comunidad.', 'Joves en Acció ofereix a nenes, nens i joves i a les seves famílies activitats de lleure educatiu (Petit Lleure), tallers, acompanyament, sortides i suport a la família, per afavorir-ne el benestar, la convivència i la participació a la comunitat.'))}
+    ${h(L('1. Responsable del tratamiento', '1. Responsable del tractament'))}
+    ${pp('Associació Logos – Projectes Socials · NIF G55725436 · ' + L('Calle de la Pau del Protectorat, 14 – 43004 Tarragona', 'Carrer de la Pau del Protectorat, 14 – 43004 Tarragona') + ' · 630 46 15 60 · info@logostgn.cat')}
+    ${h(L('2. Qué autorizas', '2. Què autoritzes'))}
+    ${pp(L('Que el menor o los menores a tu cargo participen en las actividades del programa. Para cada salida fuera del centro se pedirá una autorización aparte.', 'Que el menor o els menors al teu càrrec participin en les activitats del programa. Per a cada sortida fora del centre es demanarà una autorització a part.'))}
+    ${h(L('3. Finalidad', '3. Finalitat'))}
+    ${pp(L('Gestionar la participación en el programa: inscripción, organización de las actividades, asistencia, seguimiento de lo trabajado y de su evolución, comunicación con la familia y justificación ante las administraciones que lo financian.', 'Gestionar la participació en el programa: inscripció, organització de les activitats, assistència, seguiment del que s\'ha treballat i de la seva evolució, comunicació amb la família i justificació davant les administracions que el financen.'))}
+    ${h(L('4. Legitimación', '4. Legitimació'))}
+    ${pp(L('Tu consentimiento (art. 6.1 a) del Reglamento (UE) 2016/679, RGPD), dado como persona que tiene la patria potestad o la tutela del menor (art. 7 de la Ley Orgánica 3/2018, LOPDGDD).', 'El teu consentiment (art. 6.1 a) del Reglament (UE) 2016/679, RGPD), donat com a persona que té la pàtria potestat o la tutela del menor (art. 7 de la Llei orgànica 3/2018, LOPDGDD).'))}
+    ${h(L('5. Destinatarios', '5. Destinataris'))}
+    ${pp(L('No se ceden datos a terceros, salvo a las administraciones que financian el programa (por ejemplo, la Diputació de Tarragona) cuando lo exijan para justificar la subvención, y en los casos que obligue la ley.', 'No es cedeixen dades a tercers, excepte a les administracions que financen el programa (per exemple, la Diputació de Tarragona) quan ho exigeixin per justificar la subvenció, i en els casos que obligui la llei.'))}
+    ${h(L('6. Datos', '6. Dades'))}
+    ${pp(L('Los aportados por la propia familia: nombre y edad del menor, datos de contacto de la persona responsable y, solo si la familia los comunica, datos de salud necesarios para su seguridad en las actividades (por ejemplo, alergias), que son datos de categorías especiales (art. 9 RGPD). Solo los ve el equipo de Joves en Acció y la dirección de Logos, con usuario personal.', 'Els aportats per la mateixa família: nom i edat del menor, dades de contacte de la persona responsable i, només si la família les comunica, dades de salut necessàries per a la seva seguretat a les activitats (per exemple, al·lèrgies), que són dades de categories especials (art. 9 RGPD). Només les veuen l\'equip de Joves en Acció i la direcció de Logos, amb usuari personal.'))}
+    ${h(L('7. Comunicación con la familia', '7. Comunicació amb la família'))}
+    ${pp(L('El equipo de Joves en Acció podrá comunicarse contigo por los mensajes de Logos Acompanya, por WhatsApp o por teléfono para temas de las actividades del menor.', 'L\'equip de Joves en Acció es podrà comunicar amb tu pels missatges de Logos Acompanya, per WhatsApp o per telèfon per a temes de les activitats del menor.'))}
+    ${h(L('8. Conservación', '8. Conservació'))}
+    ${pp(L('Mientras el menor participe y, después, 5 años (o el tiempo que exija la justificación de una subvención). Después se borran o se anonimizan.', 'Mentre el menor participi i, després, 5 anys (o el temps que exigeixi la justificació d\'una subvenció). Després s\'esborren o s\'anonimitzen.'))}
+    ${h(L('9. Tus derechos', '9. Els teus drets'))}
+    ${pp(L('Acceso, rectificación, supresión, limitación, portabilidad y oposición (arts. 15 a 22 RGPD), en info@logostgn.cat o presencialmente en la sede. Puedes retirar este consentimiento cuando quieras, sin que afecte a lo hecho antes. También puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).', 'Accés, rectificació, supressió, limitació, portabilitat i oposició (arts. 15 a 22 RGPD), a info@logostgn.cat o presencialment a la seu. Pots retirar aquest consentiment quan vulguis, sense que afecti el que s\'ha fet abans. També pots reclamar davant l\'Agència Espanyola de Protecció de Dades (www.aepd.es).'))}
+    ${h(L('10. Imagen (voluntario)', '10. Imatge (voluntari)'))}
+    ${pp(L('Solo si marcas la casilla, Logos podrá publicar fotos o vídeos de las actividades en los que salga el menor (web y redes de Logos y Joves en Acció). Si no la marcas, no cambia nada.', 'Només si marques la casella, Logos podrà publicar fotos o vídeos de les activitats en què surti el menor (web i xarxes de Logos i Joves en Acció). Si no la marques, no canvia res.'))}
+    ${men.length ? pp(`<b>${L('Menores que participan', 'Menors que hi participen')}:</b> ${men.map(x => escAttr(x)).join(', ')}`) : ''}
+    <p style="color:#666;font-size:12px;">${L('Fin del documento.', 'Fi del document.')}</p>`;
+}
+// Elegir el camino justo después de firmar el consentimiento general
+function renderEleccionRuta(){
+  const esCA = LANG === 'ca', el = document.getElementById('entrada-panel'); if(!el) return;
+  const card = (ic, t, sub, onc, col) => `<button type="button" onclick="${onc}" style="display:block;width:100%;text-align:left;border:2px solid ${col};background:#fff;border-radius:18px;padding:18px 18px;margin:0 0 12px;cursor:pointer;">
+      <div style="font-size:30px;line-height:1;">${ic}</div><div style="font-weight:800;font-size:17px;margin:8px 0 4px;color:var(--ink,#1B2A44);">${t}</div><div style="font-size:14px;color:#55524A;line-height:1.45;">${sub}</div></button>`;
+  el.innerHTML = `<div class="panel-card" style="background:var(--good-soft);border-color:var(--good);"><h3 style="color:var(--good);margin:0 0 4px;">✅ ${esCA ? 'Consentiment signat. Gràcies!' : '¡Consentimiento firmado. Gracias!'}</h3><p style="margin:0;">${esCA ? 'Què vens a fer?' : '¿Qué vienes a hacer?'}</p></div>
+    ${card('📝', esCA ? 'Començar un tràmit' : 'Empezar un trámite', esCA ? 'Busca el teu tràmit i fes-lo tu mateix/a amb «Ho faig jo». Si no ho entens, explica la teva situació a Logos i t\'ajudem.' : 'Busca tu trámite y hazlo tú mismo/a con «Lo hago yo». Si no lo entiendes, explica tu situación a Logos y te ayudamos.', "elegirRuta('tramite')", 'var(--line,#e3e0d6)')}
+    ${card('🌱', esCA ? 'Joves en Acció · sóc mare, pare o responsable d\'un menor' : 'Joves en Acció · soy madre, padre o responsable de un menor', esCA ? 'Signa el consentiment de Joves en Acció i parla directament amb l\'equip (Ariadna i Jana).' : 'Firma el consentimiento de Joves en Acció y habla directamente con el equipo (Ariadna y Jana).', "elegirRuta('joves')", '#5B8DEF')}`;
+  try { irArriba(); } catch(e){}
+}
+async function elegirRuta(ruta){
+  if(ruta === 'tramite' && window.__perfilActual && window.__perfilActual.ruta_entrada === 'joves'){ renderDatosStep(); return; }   // una familia de Joves también puede hacer trámites
+  try { await sb.from('perfiles').update({ ruta_entrada: ruta }).eq('id', CURRENT_USER.id); if(window.__perfilActual) window.__perfilActual.ruta_entrada = ruta; } catch(e){}
+  if(ruta === 'joves'){ jovesMostrarMenu(true); showScreen('familias'); renderFamilias(); try { irArriba(); } catch(e){} }
+  else renderDatosStep();
+}
+function jovesMostrarMenu(on){ ['sidebar-jovenes-btn', 'sidebar-familias-btn'].forEach(id => { const b = document.getElementById(id); if(b) b.style.display = on ? '' : 'none'; }); }
+// Consentimiento de Joves (si falta, se pide antes de entrar en Familias). Devuelve true si ha pintado el formulario.
+async function jovesConsentPedir(cont, cabecera){
+  const esCA = LANG === 'ca';
+  let r; try { r = await sb.from('joves_consentimientos').select('usuario_id, firmado_en').eq('usuario_id', CURRENT_USER.id).maybeSingle(); } catch(e){ return false; }
+  if(r.error) return false;           // sin SQL-139: como antes
+  if(r.data){ window.__jovesConsent = r.data; return false; }
+  const p = window.__perfilActual || {};
+  cont.innerHTML = cabecera + `<div class="panel-card" style="margin-top:12px;">
+    <div style="max-height:46vh;overflow-y:auto;border:1px solid var(--line,#e3e0d6);border-radius:12px;padding:12px 14px;background:#fff;">${jovesConsentTextoHtml(esCA)}</div>
+    <div class="field" style="margin-top:12px;"><label>${esCA ? 'Nom i cognoms de la persona responsable' : 'Nombre y apellidos de la persona responsable'} *</label><input id="jc-nom" value="${escAttr(p.nombre_completo || '')}"></div>
+    <div class="field"><label>DNI / NIE *</label><input id="jc-dni" value="${escAttr(p.dni_nie || '')}"></div>
+    <div class="field"><label>${esCA ? 'Sóc' : 'Soy'}</label><select id="jc-par"><option value="madre">${esCA ? 'Mare' : 'Madre'}</option><option value="padre">${esCA ? 'Pare' : 'Padre'}</option><option value="tutor">${esCA ? 'Tutor/a legal' : 'Tutor/a legal'}</option><option value="otro">${esCA ? 'Altre responsable' : 'Otro responsable'}</option></select></div>
+    <div class="field"><label>${esCA ? 'Telèfon' : 'Teléfono'} *</label><input id="jc-tel" type="tel" value="${escAttr(p.telefono || '')}"></div>
+    <div class="field"><label>${esCA ? 'Nom dels menors (un per línia)' : 'Nombre de los menores (uno por línea)'}</label><textarea id="jc-men" rows="2"></textarea></div>
+    <label style="display:flex;gap:8px;margin:8px 0;"><input type="checkbox" id="jc-c1" style="width:auto;"> <span><b>*</b> ${esCA ? 'He llegit el document i AUTORITZO la participació del menor a Joves en Acció i el tractament de les dades.' : 'He leído el documento y AUTORIZO la participación del menor en Joves en Acció y el tratamiento de los datos.'}</span></label>
+    <label style="display:flex;gap:8px;margin:8px 0;"><input type="checkbox" id="jc-c2" style="width:auto;"> <span><b>*</b> ${esCA ? 'Declaro que tinc la pàtria potestat o la tutela del menor (i, si cal, el consentiment de l\'altre progenitor).' : 'Declaro que tengo la patria potestad o la tutela del menor (y, si hace falta, el consentimiento del otro progenitor).'}</span></label>
+    <label style="display:flex;gap:8px;margin:8px 0;"><input type="checkbox" id="jc-c3" style="width:auto;"> <span>${esCA ? '(Voluntari) AUTORITZO la publicació d\'imatges de les activitats on surti el menor.' : '(Voluntario) AUTORIZO la publicación de imágenes de las actividades en las que salga el menor.'}</span></label>
+    ${jovesDeclSelectHtml('jc-decl', esCA)}
+    <div style="font-weight:700;margin:10px 0 4px;">✍️ ${esCA ? 'La teva signatura' : 'Tu firma'}</div>
+    <canvas id="jc-canvas" width="600" height="200" style="border:1.5px dashed var(--line,#ccc);border-radius:10px;width:100%;max-width:600px;display:block;touch-action:none;background:#fff;"></canvas>
+    <button type="button" class="link-btn" onclick="const c=document.getElementById('jc-canvas');c.getContext('2d').clearRect(0,0,c.width,c.height);c.dataset.n='0'">🗑️ ${esCA ? 'Esborrar la signatura' : 'Borrar la firma'}</button>
+    <div id="jc-err"></div>
+    <button class="primary-btn" id="jc-ok" style="margin-top:12px;" onclick="jovesConsentFirmar()">✅ ${esCA ? 'Signar i entrar a Joves en Acció' : 'Firmar y entrar en Joves en Acció'}</button></div>`;
+  const cv = document.getElementById('jc-canvas'), ctx = cv.getContext('2d'); let dib = false; cv.dataset.n = '0';
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#1B2A44';
+  const pos = ev => { const rc = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; return { x: (t.clientX - rc.left) * cv.width / rc.width, y: (t.clientY - rc.top) * cv.height / rc.height }; };
+  const ini = ev => { ev.preventDefault(); dib = true; cv.dataset.n = String(+cv.dataset.n + 1); const q = pos(ev); ctx.beginPath(); ctx.moveTo(q.x, q.y); };
+  const mov = ev => { if(!dib) return; ev.preventDefault(); const q = pos(ev); ctx.lineTo(q.x, q.y); ctx.stroke(); };
+  const fin = () => { dib = false; };
+  cv.addEventListener('mousedown', ini); cv.addEventListener('mousemove', mov); cv.addEventListener('mouseup', fin); cv.addEventListener('mouseleave', fin);
+  cv.addEventListener('touchstart', ini, { passive: false }); cv.addEventListener('touchmove', mov, { passive: false }); cv.addEventListener('touchend', fin);
+  return true;
+}
+async function jovesConsentFirmar(){
+  const esCA = LANG === 'ca', v = id => document.getElementById(id).value.trim(), err = m => { document.getElementById('jc-err').innerHTML = `<div class="auth-error">${m}</div>`; };
+  const nom = v('jc-nom'), dni = v('jc-dni'), tel = v('jc-tel').replace(/\s/g, '');
+  if(nom.length < 3 || dni.length < 5 || tel.replace(/\D/g, '').length < 9) return err(esCA ? 'Escriu el nom, el DNI/NIE i el telèfon.' : 'Escribe el nombre, el DNI/NIE y el teléfono.');
+  if(!document.getElementById('jc-c1').checked || !document.getElementById('jc-c2').checked) return err(esCA ? 'Marca les dues caselles obligatòries (*).' : 'Marca las dos casillas obligatorias (*).');
+  const cv = document.getElementById('jc-canvas'); if(!+cv.dataset.n) return err(esCA ? 'Falta la teva signatura.' : 'Falta tu firma.');
+  const b = document.getElementById('jc-ok'); b.disabled = true;
+  const out = document.createElement('canvas'); out.width = 500; out.height = 167; out.getContext('2d').drawImage(cv, 0, 0, 500, 167);
+  const { error } = await sb.from('joves_consentimientos').upsert({ usuario_id: CURRENT_USER.id, nombre: nom, dni: dni.toUpperCase(), parentesco: v('jc-par'), telefono: tel,
+    menores: v('jc-men') || null, declaracion: v('jc-decl') || null, acepta_participacion: true, acepta_comunicacion: true, acepta_imagen: document.getElementById('jc-c3').checked, firma: out.toDataURL('image/png'), firmado_en: new Date().toISOString() });
+  b.disabled = false;
+  if(error) return err(/declaracion/.test(error.message || '') ? (esCA ? 'Cal executar l\'SQL-140 a Supabase.' : 'Falta ejecutar el SQL-140 en Supabase.') : escAttr(error.message));
+  try { const cambios = { ruta_entrada: 'joves' }; const p = window.__perfilActual || {}; if(!String(p.telefono || '').replace(/\D/g, '')) cambios.telefono = tel; await sb.from('perfiles').update(cambios).eq('id', CURRENT_USER.id); Object.assign(window.__perfilActual || {}, cambios); } catch(e){}
+  jovesMostrarMenu(true);
+  renderFamilias(); try { irArriba(); } catch(e){}
+}
+// Mensajes familia ↔ equipo de Joves (Ariadna, Jana…)
+async function jovesChatHtml(esCA){
+  let r; try { r = await sb.from('joves_chat').select('*').eq('familiar_usuario_id', CURRENT_USER.id).order('creado_en', { ascending: true }).limit(200); } catch(e){ return ''; }
+  if(r.error) return '';
+  const l = r.data || [], nuevos = l.filter(x => x.autor === 'equipo' && !x.leido_en);
+  if(nuevos.length) setTimeout(() => { sb.from('joves_chat').update({ leido_en: new Date().toISOString() }).in('id', nuevos.map(x => x.id)).then(() => {}, () => {}); }, 1500);
+  const hora = t => new Date(t).toLocaleString(esCA ? 'ca-ES' : 'es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return `<div class="section-label" style="margin-top:18px;">💬 ${esCA ? 'Parla amb l\'equip de Joves en Acció' : 'Habla con el equipo de Joves en Acció'}${nuevos.length ? ` · <span style="color:#c0392b;">${nuevos.length} ${esCA ? 'nous' : 'nuevos'}</span>` : ''}</div>
+    <div class="panel-card"><div id="jchat-lista" style="max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">${l.length ? l.map(x => `<div style="align-self:${x.autor === 'familia' ? 'flex-end' : 'flex-start'};max-width:85%;background:${x.autor === 'familia' ? '#DCF2E3' : '#EEF3FC'};border-radius:14px;padding:8px 12px;">
+      <div style="font-size:11.5px;color:#666;margin-bottom:2px;">${x.autor === 'familia' ? (esCA ? 'Tu' : 'Tú') : '🌱 ' + (esCA ? 'Equip de Joves' : 'Equipo de Joves')} · ${hora(x.creado_en)}</div><div style="font-size:14.5px;white-space:pre-wrap;">${escAttr(x.texto)}</div></div>`).join('')
+      : `<p class="subtle" style="margin:0;">${esCA ? 'Escriu aquí i l\'equip (Ariadna i Jana) et respondrà.' : 'Escribe aquí y el equipo (Ariadna y Jana) te responderá.'}</p>`}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;"><textarea id="jchat-txt" rows="2" maxlength="2000" style="flex:1;" placeholder="${esCA ? 'Escriu el teu missatge…' : 'Escribe tu mensaje…'}"></textarea><button class="primary-btn" style="width:auto;margin:0;" id="jchat-ok" onclick="jovesChatEnviar()">➤</button></div></div>`;
+}
+async function jovesChatEnviar(){
+  const esCA = LANG === 'ca', t = document.getElementById('jchat-txt'), txt = (t.value || '').trim(); if(!txt) return;
+  const b = document.getElementById('jchat-ok'); b.disabled = true;
+  const { error } = await sb.from('joves_chat').insert({ familiar_usuario_id: CURRENT_USER.id, autor: 'familia', texto: txt });
+  b.disabled = false;
+  if(error){ alert(error.message); return; }
+  t.value = ''; renderFamilias();
+  setTimeout(() => { const l = document.getElementById('jchat-lista'); if(l){ l.scrollTop = l.scrollHeight; l.scrollIntoView({ block: 'center' }); } }, 600);
+}
+
 async function renderFamilias(){
   const esCA = LANG === 'ca'; const T = JA_TEXTOS[esCA ? 'ca' : 'es']; const D = JA_DOC[esCA ? 'ca' : 'es'];
   const cont = document.getElementById('familias-content');
@@ -6575,6 +6716,8 @@ async function renderFamilias(){
   }
   if(bloquearSinConsentimiento()) return;
   cont.innerHTML = cabecera + `<div class="placeholder">${esCA ? 'Carregant…' : 'Cargando…'}</div>`;
+  if(!IS_STAFF && await jovesConsentPedir(cont, cabecera)) return;     // v132 · primero, el consentimiento de Joves en Acció
+  const chatHtml = IS_STAFF ? '' : await jovesChatHtml(esCA);
 
   const [m, ac, au, sa] = await Promise.all([
     sb.from('menores_familia').select('*').eq('familiar_usuario_id', CURRENT_USER.id).order('creado_en', { ascending:true }),
@@ -6682,7 +6825,7 @@ async function renderFamilias(){
         </div>`).join('')}
     </div>` : '';
 
-  cont.innerHTML = cabecera + flash + mensajesHtml + menoresHtml + salidaHtml + actividadesHtml + historialHtml;
+  cont.innerHTML = cabecera + flash + chatHtml + mensajesHtml + menoresHtml + salidaHtml + actividadesHtml + historialHtml;
 }
 
 async function anadirMenor(){
@@ -9040,7 +9183,7 @@ async function firmarConsentimientoGeneral(){
   if(logosAbiertoAlPublico()){ try { await sb.from('avisos_espera').insert({ usuario_id: CURRENT_USER.id, clave: 'breve' }); } catch(e){} }
   const { data: perfil } = await sb.from('perfiles').select('*').eq('id', CURRENT_USER.id).maybeSingle();
   window.__perfilActual = perfil;
-  renderDatosStep();
+  if(perfil && perfil.ruta_entrada) renderDatosStep(); else renderEleccionRuta();   // v132 · elegir: trámite o Joves en Acció
 }
 
 async function renderEncuestaForm(){
@@ -9938,6 +10081,75 @@ async function firmaMovilIniciar(){
   pinta();
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(firmaMovilIniciar, 50));
+
+// ---------- v132 · Joves en Acció: firmar el consentimiento del menor en el móvil (QR de la Intranet, ?joves=TOKEN) · SQL-138 ----------
+async function jovesFirmaQrIniciar(){
+  let token = ''; try { token = new URLSearchParams(location.search).get('joves') || ''; } catch(e){}
+  if(!/^[0-9a-f]{32,64}$/i.test(token) || !sb) return;
+  const ov = document.createElement('div'); ov.id = 'fm-ov'; ov.className = 'fm-ov';
+  ov.innerHTML = '<div class="fm-in"><p style="text-align:center;margin-top:40px;">…</p></div>'; document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  let info = null; try { const r = await sb.rpc('joves_firma_ver', { p_token: token }); if(!r.error) info = r.data; } catch(e){}
+  let esCA = !info || info.idioma !== 'es';
+  const pinta = () => {
+    const L = (es, ca) => esCA ? ca : es, inn = ov.querySelector('.fm-in'), est = info && info.estado;
+    if(est !== 'pendiente'){
+      inn.innerHTML = `<div class="fm-cab"><img src="logo-sidebar.png" alt="Logos" onerror="this.remove()"></div><div class="fm-fin">${est === 'firmada' ? '✅' : '⌛'}<h2>${est === 'firmada' ? L('Este consentimiento ya está firmado', 'Aquest consentiment ja està signat') : L('Este QR ya no es válido', 'Aquest QR ja no és vàlid')}</h2><p>${est === 'firmada' ? L('Gracias. No hace falta hacer nada más.', 'Gràcies. No cal fer res més.') : L('Pide un QR nuevo al equipo de Joves en Acció.', 'Demana un QR nou a l\'equip de Joves en Acció.')}</p></div>`;
+      return;
+    }
+    inn.innerHTML = `<div class="fm-cab"><img src="logo-sidebar.png" alt="Logos" onerror="this.remove()"><div class="fm-lang"><button type="button" class="${esCA ? '' : 'on'}" data-l="es">ES</button><button type="button" class="${esCA ? 'on' : ''}" data-l="ca">CA</button></div></div>
+      <h1>🌱 Joves en Acció${info.menor ? ' · ' + canalEsc(info.menor) : ''}</h1>
+      <p class="fm-int">${L('Lee el documento hasta el final. Después escribe tus datos, marca las casillas y firma con el dedo.', 'Llegeix el document fins al final. Després escriu les teves dades, marca les caselles i signa amb el dit.')}</p>
+      <div class="fm-doc" id="fm-doc">${jovesConsentTextoHtml(esCA, [info.menor_completo || info.menor])}</div>
+      <p class="fm-av" id="fm-av">⬇️ ${L('Baja hasta el final del documento para continuar.', 'Baixa fins al final del document per continuar.')}</p>
+      <div class="fm-bloq" id="fm-bloq">
+        <input id="fm-nom" placeholder="${L('Tu nombre y apellidos', 'El teu nom i cognoms')}" value="${canalEsc(info.tutor || '')}" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin:6px 0;font-size:16px;">
+        <input id="fm-dni" placeholder="DNI / NIE" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin:6px 0;font-size:16px;">
+        <select id="fm-par" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin:6px 0;font-size:16px;"><option value="madre">${L('Soy la madre', 'Sóc la mare')}</option><option value="padre">${L('Soy el padre', 'Sóc el pare')}</option><option value="tutor">${L('Soy tutor/a legal', 'Sóc tutor/a legal')}</option><option value="otro">${L('Otro responsable', 'Altre responsable')}</option></select>
+        <label class="fm-ck"><input type="checkbox" id="fm-c1"> <span><b>*</b> ${L('He leído el documento y AUTORIZO la participación del menor en Joves en Acció y el tratamiento de los datos.', 'He llegit el document i AUTORITZO la participació del menor a Joves en Acció i el tractament de les dades.')}</span></label>
+        <label class="fm-ck"><input type="checkbox" id="fm-c2"> <span><b>*</b> ${L('Declaro que tengo la patria potestad o la tutela del menor.', 'Declaro que tinc la pàtria potestat o la tutela del menor.')}</span></label>
+        ${jovesDeclSelectHtml('fm-decl', esCA, 'width:100%;padding:10px;border-radius:10px;border:1px solid #CBD3E0;font-size:14px;')}
+        <div class="fm-opt"><div class="fm-opt-t">${L('Voluntaria (si no la marcas, no cambia nada)', 'Voluntària (si no la marques, no canvia res)')}</div>
+          <label class="fm-ck"><input type="checkbox" id="fm-c3"> <span>${L('AUTORIZO la publicación de imágenes de las actividades en las que salga el menor.', 'AUTORITZO la publicació d\'imatges de les activitats on surti el menor.')}</span></label></div>
+        <div class="fm-firma-t">✍️ ${L('Tu firma', 'La teva signatura')}</div>
+        <canvas id="fm-canvas" width="900" height="360" class="fm-canvas"></canvas>
+        <button type="button" class="fm-borrar" id="fm-borrar">🗑️ ${L('Borrar y volver a firmar', 'Esborrar i tornar a signar')}</button>
+        <div id="fm-err"></div>
+        <button type="button" class="fm-ok" id="fm-ok">✅ ${L('Firmar', 'Signar')}</button>
+      </div>`;
+    inn.querySelectorAll('.fm-lang button').forEach(b => b.onclick = () => { esCA = b.dataset.l === 'ca'; pinta(); });
+    const doc = document.getElementById('fm-doc'), bloq = document.getElementById('fm-bloq');
+    const abrir = () => { if(bloq.classList.contains('on')) return; bloq.classList.add('on'); document.getElementById('fm-av').innerHTML = '✅ ' + L('Has llegado al final. Ahora escribe tus datos y firma.', 'Has arribat al final. Ara escriu les teves dades i signa.'); };
+    doc.addEventListener('scroll', () => { if(doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 14) abrir(); });
+    setTimeout(() => { if(doc.scrollHeight <= doc.clientHeight + 14) abrir(); }, 300);
+    const cv = document.getElementById('fm-canvas'), ctx = cv.getContext('2d'); let dib = false, trazos = 0;
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#17181C';
+    const pos = ev => { const r = cv.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev; return { x: (t.clientX - r.left) * cv.width / r.width, y: (t.clientY - r.top) * cv.height / r.height }; };
+    const ini = ev => { ev.preventDefault(); dib = true; trazos++; const p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    const mov = ev => { if(!dib) return; ev.preventDefault(); const p = pos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    const fin = () => { dib = false; };
+    cv.addEventListener('touchstart', ini, { passive: false }); cv.addEventListener('touchmove', mov, { passive: false }); cv.addEventListener('touchend', fin);
+    cv.addEventListener('mousedown', ini); cv.addEventListener('mousemove', mov); cv.addEventListener('mouseup', fin); cv.addEventListener('mouseleave', fin);
+    document.getElementById('fm-borrar').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); trazos = 0; };
+    document.getElementById('fm-ok').onclick = async () => {
+      const err = document.getElementById('fm-err'), fallo = m => { err.innerHTML = `<div class="fm-e">${m}</div>`; };
+      if(!bloq.classList.contains('on')) return fallo(L('Primero baja hasta el final del documento.', 'Primer baixa fins al final del document.'));
+      const nom = document.getElementById('fm-nom').value.trim(), dni = document.getElementById('fm-dni').value.trim();
+      if(nom.length < 3 || dni.length < 5) return fallo(L('Escribe tu nombre y tu DNI/NIE.', 'Escriu el teu nom i el teu DNI/NIE.'));
+      if(!document.getElementById('fm-c1').checked || !document.getElementById('fm-c2').checked) return fallo(L('Marca las dos casillas obligatorias (*).', 'Marca les dues caselles obligatòries (*).'));
+      if(!trazos) return fallo(L('Falta tu firma.', 'Falta la teva signatura.'));
+      const b = document.getElementById('fm-ok'); b.disabled = true; b.textContent = '⏳ ' + L('Enviando…', 'Enviant…');
+      const out = document.createElement('canvas'); out.width = 500; out.height = 200; out.getContext('2d').drawImage(cv, 0, 0, 500, 200);
+      let ok = false, msg = '';
+      try { const r = await sb.rpc('joves_firma_firmar', { p_token: token, p_nombre: nom, p_dni: dni, p_parentesco: document.getElementById('fm-par').value, p_firma: out.toDataURL('image/png'), p_imagen: document.getElementById('fm-c3').checked, p_declaracion: document.getElementById('fm-decl').value || null });
+        ok = !r.error && r.data && r.data.ok; msg = r.error ? r.error.message : (r.data && r.data.msg) || ''; } catch(e){ msg = String(e.message || e); }
+      if(!ok){ b.disabled = false; b.textContent = '✅ ' + L('Firmar', 'Signar'); return fallo(msg ? canalEsc(msg) : L('No se ha podido enviar. Pide un QR nuevo.', 'No s\'ha pogut enviar. Demana un QR nou.')); }
+      inn.innerHTML = `<div class="fm-cab"><img src="logo-sidebar.png" alt="Logos" onerror="this.remove()"></div><div class="fm-fin">✅<h2>${L('¡Firmado! Gracias', 'Signat! Gràcies')}</h2><p>${L('El equipo de Joves en Acció ya lo tiene. Puedes cerrar esta página.', 'L\'equip de Joves en Acció ja ho té. Pots tancar aquesta pàgina.')}</p></div>`;
+      try { history.replaceState(null, '', location.pathname); } catch(e){}
+    };
+  };
+  pinta();
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(jovesFirmaQrIniciar, 50));
 
 // ---------- Proyecto Raíces: firmar la autorización en el móvil (QR desde la Intranet) · SQL 87 ----------
 async function raicesFirmaIniciar(){
